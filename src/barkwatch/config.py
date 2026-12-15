@@ -59,6 +59,10 @@ class Config:
     episode: EpisodeConfig = field(default_factory=EpisodeConfig)
     capture: CaptureConfig = field(default_factory=CaptureConfig)
 
+    @property
+    def data_path(self) -> Path:
+        return Path(self.data_dir).expanduser()
+
     def __post_init__(self) -> None:
         d = self.detector
         if not 0 < d.threshold < 1:
