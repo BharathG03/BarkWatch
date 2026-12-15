@@ -17,6 +17,7 @@ from .cloud import Cloud
 from .config import Config, ConfigError, load_config
 from .detector import BarkGate, Detector
 from .notify import Alert, Notifier, NtfySender
+from .push import WebPushSender
 from .replay import load_esc50, load_labeled, load_urbansound8k, report, score_clips
 from .runner import Runner
 from .server import create_app
@@ -44,10 +45,17 @@ def cmd_devices(args: argparse.Namespace) -> None:
 
 
 def cmd_test_alert(args: argparse.Namespace) -> None:
-    if not args.config.notify.ntfy_topic:
-        raise ConfigError("set notify.ntfy_topic first")
-    NtfySender(args.config.notify)(Alert("BarkWatch test", "Alerts are working."))
-    print("sent")
+    alert, notify = Alert("BarkWatch test", "Alerts are working."), args.config.notify
+    store = Store(args.config.data_path)
+    push = WebPushSender(store, notify.push_contact)
+    phones = len(push.subscriptions())
+    if not phones and not notify.ntfy_topic:
+        raise ConfigError("turn alerts on in the app, or set notify.ntfy_topic, first")
+    if phones:
+        push(alert)
+    if notify.ntfy_topic:
+        NtfySender(notify)(alert)
+    print(f"sent to {phones} app(s)" + (" and ntfy" if notify.ntfy_topic else ""))
 
 
 def cmd_setup_s3(args: argparse.Namespace) -> None:
@@ -61,8 +69,10 @@ def cmd_setup_s3(args: argparse.Namespace) -> None:
     print(cloud.user_policy())
 
 
-def web_server(config: Config, store: Store, cloud: Cloud | None) -> uvicorn.Server:
-    app = create_app(config, store, cloud)
+def web_server(
+    config: Config, store: Store, cloud: Cloud | None, push: WebPushSender
+) -> uvicorn.Server:
+    app = create_app(config, store, cloud, push)
     options = uvicorn.Config(app, host="127.0.0.1", port=config.server.port, log_level="warning")
     return uvicorn.Server(options)
 
@@ -71,13 +81,15 @@ def cmd_serve(args: argparse.Namespace) -> None:
     store = Store(args.config.data_path)
     cloud = Cloud(args.config.storage, store) if args.config.storage.bucket else None
     print(f"http://localhost:{args.config.server.port}")
-    web_server(args.config, store, cloud).run()
+    push = WebPushSender(store, args.config.notify.push_contact)
+    web_server(args.config, store, cloud, push).run()
 
 
 def cmd_run(args: argparse.Namespace) -> None:
     store = Store(args.config.data_path)
     notify = args.config.notify
-    notifier = Notifier(notify, [NtfySender(notify)] if notify.ntfy_topic else [])
+    push = WebPushSender(store, notify.push_contact)
+    notifier = Notifier(notify, [push, NtfySender(notify)] if notify.ntfy_topic else [push])
     cloud = Cloud(args.config.storage, store) if args.config.storage.bucket else None
     upkeep = Upkeep(args.config, store, cloud)
     runner = Runner(
@@ -91,7 +103,7 @@ def cmd_run(args: argparse.Namespace) -> None:
         signal.signal(name, lambda *_: runner.stopping.set())
     upkeep.start()
     if args.config.server.enabled:
-        server = web_server(args.config, store, cloud)
+        server = web_server(args.config, store, cloud, push)
         threading.Thread(target=server.run, name="web", daemon=True).start()
     try:
         runner.run_forever()

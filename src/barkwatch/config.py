@@ -60,6 +60,8 @@ class NotifyConfig:
     ntfy_server: str = "https://ntfy.sh"
     app_url: str = ""
     """Where the phone opens the app; tapping an alert goes to the episode."""
+    push_contact: str = "mailto:barkwatch@example.com"
+    """Sent with web push alerts so Apple or Google could report a problem."""
     cooldown_seconds: float = 300.0
     """Least time between two "barking started" alerts."""
     heartbeat_url: str = ""

@@ -21,6 +21,7 @@ header, .top, .bar { display: flex; align-items: center; justify-content: space-
 h1 { margin: 0; font-size: 26px; }
 h2 { margin: 0; font-size: 18px; }
 #status, #detail, .bar, .meta { color: var(--dim); font-size: 14px; }
+#total { margin-left: auto; }
 #status { margin: 2px 0 0; }
 #status.off { color: var(--danger); font-weight: 600; }
 .bar { margin: 16px 0 4px; min-height: 44px; }

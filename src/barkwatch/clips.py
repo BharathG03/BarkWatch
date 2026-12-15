@@ -57,7 +57,10 @@ class ClipWriter:
         # Segments arrive a little late, so keep more than the pre-roll needs.
         keep_from = segment.end - self._config.pre_roll_seconds - 10
         while self._rolling[0].end < keep_from:
-            self._rolling.popleft().path.unlink(missing_ok=True)
+            try:
+                self._rolling.popleft().path.unlink(missing_ok=True)
+            except OSError:
+                pass  # Windows refuses while the live view is reading it
 
     def end(self, recording: Recording, time: float) -> None:
         """Set where the recording stops. It may still be waiting for video."""

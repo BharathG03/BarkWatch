@@ -16,13 +16,14 @@ from urllib.parse import urlparse
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Response
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .capture import SEGMENT_SECONDS
 from .cloud import Cloud
 from .config import Config
 from .labels import forget_sample, save_sample
+from .push import WebPushSender
 from .store import Store, utc_now
 from .upkeep import is_listening
 
@@ -35,6 +36,16 @@ FILES = {"clip.mp4": "video/mp4", "thumbnail.jpg": "image/jpeg"}
 
 class Label(BaseModel):
     label: Literal["bark", "false_alarm"] | None
+
+
+class PushKeys(BaseModel):
+    p256dh: str
+    auth: str
+
+
+class Subscription(BaseModel):
+    endpoint: str = Field(pattern="^https://", max_length=2000)
+    keys: PushKeys
 
 
 def from_app(x_barkwatch: str = Header("")) -> None:
@@ -64,7 +75,9 @@ def live_playlist(directory: Path) -> str | None:
     return "\n".join(lines) + "\n"
 
 
-def create_app(config: Config, store: Store, cloud: Cloud | None) -> FastAPI:
+def create_app(
+    config: Config, store: Store, cloud: Cloud | None, push: WebPushSender | None = None
+) -> FastAPI:
     app = FastAPI(title="BarkWatch", docs_url=None, redoc_url=None, openapi_url=None)
     hosts = ["localhost", "127.0.0.1"]
     if config.notify.app_url:
@@ -128,6 +141,20 @@ def create_app(config: Config, store: Store, cloud: Cloud | None) -> FastAPI:
         shutil.rmtree(store.directory(episode_id), ignore_errors=True)
         forget_sample(store.data_dir, episode_id)
         store.remove(episode_id)
+
+    @app.get("/api/push")
+    def push_key() -> dict[str, str | None]:
+        return {"key": push.public_key if push else None}
+
+    if push:
+
+        @app.put("/api/push", dependencies=[Depends(from_app)], status_code=204)
+        def subscribe(body: Subscription) -> None:
+            push.subscribe(body.model_dump())
+
+        @app.delete("/api/push", dependencies=[Depends(from_app)], status_code=204)
+        def unsubscribe(body: Subscription) -> None:
+            push.unsubscribe(body.endpoint)
 
     @app.get("/api/live.m3u8")
     def playlist() -> Response:

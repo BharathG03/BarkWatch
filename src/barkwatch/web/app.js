@@ -173,8 +173,46 @@ function followLink() {
   else if (e && !$("live").disabled) showLive(); // still barking: show the camera
 }
 
+// On an iPhone this only exists once the app is on the home screen.
+async function setUpAlerts() {
+  if (!("serviceWorker" in navigator)) return;
+  const worker = await navigator.serviceWorker.register("sw.js");
+  navigator.serviceWorker.onmessage = async ({ data }) => {
+    await refresh();
+    location.hash = data.hash;
+    followLink();
+  };
+  const { key } = await api("push");
+  if (!key || !worker.pushManager) return;
+  let subscription = await worker.pushManager.getSubscription();
+  // Repeat it on each start, in case the detector lost its data.
+  if (subscription) await api("push", { method: "PUT", body: JSON.stringify(subscription) });
+  const label = () => ($("alerts").textContent = subscription ? "Turn alerts off" : "Turn alerts on");
+  label();
+  $("alerts").hidden = false;
+  $("alerts").onclick = async () => {
+    $("alerts").disabled = true;
+    try {
+      if (subscription) {
+        await api("push", { method: "DELETE", body: JSON.stringify(subscription) });
+        await subscription.unsubscribe();
+        subscription = null;
+      } else {
+        const options = { userVisibleOnly: true, applicationServerKey: key };
+        subscription = await worker.pushManager.subscribe(options);
+        await api("push", { method: "PUT", body: JSON.stringify(subscription) });
+      }
+    } catch (error) {
+      alert(`Alerts could not be changed: ${error.message}`);
+    }
+    label();
+    $("alerts").disabled = false;
+  };
+}
+
 await refresh();
 followLink();
+setUpAlerts().catch(console.error);
 window.addEventListener("hashchange", followLink);
 document.addEventListener("visibilitychange", () => document.hidden || refresh());
 setInterval(() => document.hidden || refresh(), 10000);
