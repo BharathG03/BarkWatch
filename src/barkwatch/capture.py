@@ -78,10 +78,12 @@ class Capture:
         self._chunks: queue.Queue[bytes | None] = queue.Queue(maxsize=40)
         self._log: deque[str] = deque(maxlen=20)
         self._stopping = False
+        source = input_args(config)
+        audio = f"{source.count('-i') - 1}:a:0"  # the last input has the sound
         video = f"scale=-2:{config.height},fps={config.fps},format=yuv420p"
         self._process = subprocess.Popen(
-            [ffmpeg_path(), "-hide_banner", "-v", "warning", "-nostdin", *input_args(config)]
-            + ["-map", "0:v:0", "-map", "a:0", "-vf", video]
+            [ffmpeg_path(), "-hide_banner", "-v", "warning", "-nostdin", *source]
+            + ["-map", "0:v:0", "-map", audio, "-vf", video]
             + ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(config.quality)]
             # no B-frames: they shift segment times, and WebRTC cannot play them
             + ["-bf", "0"]
@@ -92,7 +94,7 @@ class Capture:
             + ["-segment_format", "mpegts", "-segment_list_type", "csv"]
             + ["-segment_list", str(self._list), str(directory / "%08d.ts")]
             # async fills gaps from dropped audio, so sample count stays equal to time
-            + ["-map", "a:0", "-af", "aresample=async=1:first_pts=0"]
+            + ["-map", audio, "-af", "aresample=async=1:first_pts=0"]
             + ["-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1"],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
