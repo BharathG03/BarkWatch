@@ -61,6 +61,14 @@ def load_urbansound8k(root: Path) -> list[Clip]:
         ]
 
 
+def load_labeled(root: Path) -> list[Clip]:
+    """Clips reviewed in the app: the best test of your own dog and room."""
+    return [
+        Clip(path, path.parent.name, path.parent.name == "bark")
+        for path in sorted(root.glob("*/*.wav"))
+    ]
+
+
 def score_clips(clips: Iterable[Clip], detector: Detector) -> list[tuple[Clip, list[float]]]:
     return [(c, [detector.score(f) for f in Framer().push(decode(c.path))]) for c in clips]
 

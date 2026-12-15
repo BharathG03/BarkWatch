@@ -81,6 +81,12 @@ class StorageConfig:
 
 
 @dataclass
+class ServerConfig:
+    enabled: bool = True
+    port: int = 8321
+
+
+@dataclass
 class Config:
     data_dir: str = "~/BarkWatch"
     detector: DetectorConfig = field(default_factory=DetectorConfig)
@@ -88,6 +94,7 @@ class Config:
     capture: CaptureConfig = field(default_factory=CaptureConfig)
     notify: NotifyConfig = field(default_factory=NotifyConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
+    server: ServerConfig = field(default_factory=ServerConfig)
 
     @property
     def data_path(self) -> Path:

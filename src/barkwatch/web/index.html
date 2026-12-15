@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BarkWatch" />
+    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)" />
+    <title>BarkWatch</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>BarkWatch</h1>
+        <p id="status" role="status">Connecting…</p>
+      </div>
+      <button id="live">Watch live</button>
+    </header>
+    <div class="bar">
+      <label>Show <select id="day"><option value="">all days</option></select></label>
+      <span id="total"></span>
+    </div>
+    <main id="list"></main>
+
+    <dialog id="player">
+      <div class="top">
+        <h2 id="title"></h2>
+        <button id="close" aria-label="Close">Done</button>
+      </div>
+      <video id="video" controls playsinline></video>
+      <p id="detail"></p>
+      <div class="actions" id="actions">
+        <button id="false">False alarm</button>
+        <button id="delete" class="danger">Delete</button>
+      </div>
+    </dialog>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

@@ -6,22 +6,28 @@ import argparse
 import logging
 import signal
 import sys
+import threading
 from pathlib import Path
+
+import uvicorn
 
 from .audio import HOP_SECONDS, Framer, decode
 from .capture import list_devices
 from .cloud import Cloud
-from .config import ConfigError, load_config
+from .config import Config, ConfigError, load_config
 from .detector import BarkGate, Detector
 from .notify import Alert, Notifier, NtfySender
-from .replay import load_esc50, load_urbansound8k, report, score_clips
+from .replay import load_esc50, load_labeled, load_urbansound8k, report, score_clips
 from .runner import Runner
+from .server import create_app
 from .store import Store
 from .upkeep import Upkeep
 
 
 def cmd_replay(args: argparse.Namespace) -> None:
-    load = {"esc50": load_esc50, "urbansound8k": load_urbansound8k}[args.dataset]
+    load = {"esc50": load_esc50, "urbansound8k": load_urbansound8k, "labeled": load_labeled}[
+        args.dataset
+    ]
     print(report(score_clips(load(args.root), Detector()), args.config.detector))
 
 
@@ -55,6 +61,19 @@ def cmd_setup_s3(args: argparse.Namespace) -> None:
     print(cloud.user_policy())
 
 
+def web_server(config: Config, store: Store, cloud: Cloud | None) -> uvicorn.Server:
+    app = create_app(config, store, cloud)
+    options = uvicorn.Config(app, host="127.0.0.1", port=config.server.port, log_level="warning")
+    return uvicorn.Server(options)
+
+
+def cmd_serve(args: argparse.Namespace) -> None:
+    store = Store(args.config.data_path)
+    cloud = Cloud(args.config.storage, store) if args.config.storage.bucket else None
+    print(f"http://localhost:{args.config.server.port}")
+    web_server(args.config, store, cloud).run()
+
+
 def cmd_run(args: argparse.Namespace) -> None:
     store = Store(args.config.data_path)
     notify = args.config.notify
@@ -71,6 +90,9 @@ def cmd_run(args: argparse.Namespace) -> None:
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: runner.stopping.set())
     upkeep.start()
+    if args.config.server.enabled:
+        server = web_server(args.config, store, cloud)
+        threading.Thread(target=server.run, name="web", daemon=True).start()
     try:
         runner.run_forever()
     finally:
@@ -86,7 +108,7 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(required=True, metavar="command")
 
     p = commands.add_parser("replay", help="measure accuracy on a labeled dataset")
-    p.add_argument("dataset", choices=["esc50", "urbansound8k"])
+    p.add_argument("dataset", choices=["esc50", "urbansound8k", "labeled"])
     p.add_argument("root", type=Path, help="unpacked dataset folder")
     p.set_defaults(run=cmd_replay)
 
@@ -102,6 +124,9 @@ def main(argv: list[str] | None = None) -> None:
 
     p = commands.add_parser("setup-s3", help="create the private bucket for clips")
     p.set_defaults(run=cmd_setup_s3)
+
+    p = commands.add_parser("serve", help="serve the app without using the camera")
+    p.set_defaults(run=cmd_serve)
 
     p = commands.add_parser("run", help="listen, and record a clip whenever the dog barks")
     p.set_defaults(run=cmd_run)

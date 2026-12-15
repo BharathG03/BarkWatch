@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f4ef, #171614);
+  --card: light-dark(#fff, #23211e);
+  --text: light-dark(#24211c, #f1ede5);
+  --dim: light-dark(#6b655b, #a69f93);
+  --line: light-dark(#e2ddd2, #37342f);
+  --accent: light-dark(#a34a12, #f0a063);
+  --danger: light-dark(#b3261e, #f2867e);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  max-width: 1000px;
+  padding: max(16px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 -apple-system, system-ui, sans-serif;
+}
+header, .top, .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: 26px; }
+h2 { margin: 0; font-size: 18px; }
+#status, #detail, .bar, .meta { color: var(--dim); font-size: 14px; }
+#status { margin: 2px 0 0; }
+#status.off { color: var(--danger); font-weight: 600; }
+.bar { margin: 16px 0 4px; min-height: 44px; }
+button, select {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+button { font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.5; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.danger { color: var(--danger); }
+.day { margin: 20px 0 10px; font-size: 15px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+.card { padding: 0; overflow: hidden; text-align: left; font-weight: 400; }
+.card .picture { display: block; aspect-ratio: 16 / 9; background: var(--line); }
+.card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card .text { display: block; padding: 8px 12px 10px; }
+.card b { display: block; }
+.empty { padding: 48px 16px; text-align: center; color: var(--dim); }
+dialog {
+  width: min(760px, 100%);
+  max-width: none;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+video { display: block; width: 100%; margin-top: 12px; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; }
+.actions { display: flex; gap: 12px; }
+.actions[hidden] { display: none; }
+.actions button { flex: 1; }

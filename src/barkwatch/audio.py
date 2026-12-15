@@ -23,8 +23,8 @@ def pcm_to_float(data: bytes) -> np.ndarray:
     return np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768
 
 
-def decode(path: Path) -> np.ndarray:
-    """Decode any audio or video file to 16 kHz mono float samples."""
+def decode(path: Path | str) -> np.ndarray:
+    """Decode any audio or video file or link to 16 kHz mono float samples."""
     result = subprocess.run(
         [ffmpeg_path(), "-v", "error", "-nostdin", "-i", str(path), "-vn"]
         + ["-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"],
