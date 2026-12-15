@@ -81,7 +81,7 @@ Treat barking as episodes, not events: an episode opens on the first confirmed b
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Recording: 2 of last 5 frames above threshold
+    Idle --> Recording: 4 of last 10 frames above threshold
     Recording --> Closing: 15 s without a bark
     Recording --> Capped: 15 min recorded
     Capped --> Closing: barking stops
@@ -105,7 +105,7 @@ stateDiagram-v2
 | --- | --- |
 | Dog barks nonstop for many minutes | One episode. Stays open while a bark is detected within the last 15 s. Capture writes 60 s segments, and each uploads as it closes, so a power cut loses at most a minute. |
 | Episode never ends | Hard cap of 15 min of recording per episode, then one "still barking" notification; recording resumes after the next quiet period. |
-| Single yip or a lone bark | Ignored unless 2 of the last 5 YAMNet frames score above threshold on the combined dog score. |
+| Single yip or a lone bark | Ignored unless 4 of the last 10 YAMNet frames score above threshold on the combined dog score. (The first draft said 2 of 5, but frames overlap, so a single yip passed that test 85% of the time; 4 of 10 rejected every test yip.) |
 | First bark missing from the clip | Keep a rolling pre-roll of 10 s from short capture segments and prepend it to the clip. |
 | Long episode is awkward to watch | When the episode closes, join its segments into one MP4 with ffmpeg's concat (no re-encode), written with the faststart flag so the phone starts playing before the download finishes. |
 | Notification spam | One push at episode start and one at episode end with duration and bark count. The 5 min cooldown applies to start pushes only, so every episode still gets its summary. |
