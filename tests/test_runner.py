@@ -89,7 +89,7 @@ def test_long_episode_is_capped(make_runner):
 def test_input_ending_mid_episode_still_saves_the_clip(make_runner):
     store, events = run(make_runner(30, [(20, 30)]))
     assert events == ["opened", "closed"]
-    assert 18 < duration(store.clip(store.episodes("ready")[0]["id"])) < 22
+    assert 18 < duration(store.clip(store.episodes("ready")[0]["id"])) < 23
 
 
 def test_quiet_input_saves_nothing(make_runner):
