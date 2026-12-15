@@ -23,8 +23,41 @@ class DetectorConfig:
 
 
 @dataclass
+class EpisodeConfig:
+    quiet_seconds: float = 15.0
+    """An episode closes after this long without a bark."""
+    max_seconds: float = 900.0
+    """Recording stops here; the episode itself stays open until it is quiet."""
+    pre_roll_seconds: float = 10.0
+    tail_seconds: float = 3.0
+    """How much to keep after the last bark."""
+    part_seconds: float = 60.0
+    """Long episodes are saved in parts this long, so a power cut loses little."""
+
+
+@dataclass
+class CaptureConfig:
+    video_device: str = ""
+    audio_device: str = ""
+    """Device names as listed by `barkwatch devices`."""
+    input_args: list[str] = field(default_factory=list)
+    """Raw ffmpeg input arguments. Replaces the two device settings if set."""
+    input_size: str = "1280x720"
+    input_fps: int = 30
+    """A size and frame rate the webcam supports."""
+    height: int = 720
+    fps: int = 15
+    """What gets recorded."""
+    quality: int = 26
+    """H.264 CRF: lower looks better and takes more space."""
+
+
+@dataclass
 class Config:
+    data_dir: str = "~/BarkWatch"
     detector: DetectorConfig = field(default_factory=DetectorConfig)
+    episode: EpisodeConfig = field(default_factory=EpisodeConfig)
+    capture: CaptureConfig = field(default_factory=CaptureConfig)
 
     def __post_init__(self) -> None:
         d = self.detector
@@ -32,6 +65,11 @@ class Config:
             raise ConfigError("detector.threshold must be between 0 and 1")
         if not 1 <= d.trigger_frames <= d.window_frames:
             raise ConfigError("detector.trigger_frames must be from 1 to window_frames")
+        e = self.episode
+        if min(e.quiet_seconds, e.max_seconds, e.part_seconds) <= 0:
+            raise ConfigError("episode durations must be above 0")
+        if min(e.pre_roll_seconds, e.tail_seconds) < 0:
+            raise ConfigError("episode.pre_roll_seconds and tail_seconds cannot be negative")
 
 
 def _build(cls: type, data: Any, where: str) -> Any:
@@ -53,7 +91,10 @@ def _build(cls: type, data: Any, where: str) -> Any:
             continue
         if kind is float and type(value) is int:
             value = float(value)
-        if type(value) is not kind:
+        if kind == list[str]:
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                raise ConfigError(f"{path} must be a list of text values")
+        elif type(value) is not kind:
             raise ConfigError(f"{path} must be {kind.__name__}, got {value!r}")
         values[name] = value
     return cls(**values)
