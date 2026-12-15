@@ -63,7 +63,7 @@ def test_ntfy_request():
 
 @pytest.mark.parametrize(
     "seconds, text",
-    [(0.2, "1 s"), (59, "59 s"), (60, "1 min"), (95, "1 min 35 s"), (725, "12 min")],
+    [(0.2, "1 s"), (59, "59 s"), (60, "1 min"), (95, "1 min 35 s"), (1197, "20 min")],
 )
 def test_spoken_duration(seconds, text):
     assert spoken_duration(seconds) == text

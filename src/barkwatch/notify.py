@@ -52,10 +52,10 @@ def spoken_duration(seconds: float) -> str:
     seconds = max(1, round(seconds))
     if seconds < 60:
         return f"{seconds} s"
+    if seconds >= 600:
+        return f"{round(seconds / 60)} min"
     minutes, seconds = divmod(seconds, 60)
-    if minutes >= 10 or not seconds:
-        return f"{minutes} min"
-    return f"{minutes} min {seconds} s"
+    return f"{minutes} min {seconds} s" if seconds else f"{minutes} min"
 
 
 def clock(time: datetime) -> str:
