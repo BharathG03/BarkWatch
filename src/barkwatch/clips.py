@@ -28,7 +28,11 @@ class Recording:
 
 
 class ClipWriter:
-    """Keeps a rolling pre-roll and copies segments into the open recording."""
+    """Keeps a rolling pre-roll and copies segments into the open recording.
+
+    `on_part` hears about each full part, but not the last one: the finished
+    clip follows right behind it.
+    """
 
     def __init__(
         self, config: EpisodeConfig, on_part: Callable[[Recording, Path], None] | None = None
@@ -65,8 +69,6 @@ class ClipWriter:
         done = [r for r in self._open if flush or (r.end is not None and r.last >= r.end)]
         for recording in done:
             self._open.remove(recording)
-            if recording.parts:
-                self._on_part(recording, recording.parts[-1])
         return done
 
     def _append(self, recording: Recording, segment: Segment) -> None:

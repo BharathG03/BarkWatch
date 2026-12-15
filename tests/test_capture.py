@@ -54,7 +54,7 @@ def test_clip_has_preroll_and_stays_in_sync(video, tmp_path):
     assert finished == [recording]
     assert samples / SAMPLE_RATE == pytest.approx(40, abs=0.2)
     assert len(recording.parts) >= 2
-    assert parts == Counter(p.name for p in recording.parts)
+    assert parts == Counter(p.name for p in recording.parts[:-1])
 
     clip, thumbnail = tmp_path / "clip.mp4", tmp_path / "thumb.jpg"
     join_parts(recording.parts, clip, recording.end - recording.first)
