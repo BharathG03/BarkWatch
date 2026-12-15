@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import logging
+import signal
 import sys
 from pathlib import Path
 
 from .audio import HOP_SECONDS, Framer, decode
+from .capture import list_devices
 from .config import ConfigError, load_config
 from .detector import BarkGate, Detector
 from .replay import load_esc50, load_urbansound8k, report, score_clips
+from .runner import Runner
+from .store import Store
 
 
 def cmd_replay(args: argparse.Namespace) -> None:
@@ -23,6 +28,22 @@ def cmd_score(args: argparse.Namespace) -> None:
         score = detector.score(frame)
         flag = "  BARKING" if gate.push(score) else ""
         print(f"{i * HOP_SECONDS:7.2f}s  {score:.2f}  {'#' * round(score * 40)}{flag}")
+
+
+def cmd_devices(args: argparse.Namespace) -> None:
+    print(list_devices())
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    store = Store(args.config.data_path)
+    runner = Runner(args.config, store)
+    for name in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(name, lambda *_: runner.stopping.set())
+    try:
+        runner.run_forever()
+    finally:
+        runner.close()
+        store.close()
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -39,9 +60,19 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("file", type=Path)
     p.set_defaults(run=cmd_score)
 
+    p = commands.add_parser("devices", help="list cameras and microphones")
+    p.set_defaults(run=cmd_devices)
+
+    p = commands.add_parser("run", help="listen, and record a clip whenever the dog barks")
+    p.set_defaults(run=cmd_run)
+
     args = parser.parse_args(argv)
     try:
         args.config = load_config(args.config)
     except (ConfigError, OSError) as e:
         sys.exit(f"barkwatch: {e}")
-    args.run(args)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        args.run(args)
+    except ConfigError as e:
+        sys.exit(f"barkwatch: {e}")
