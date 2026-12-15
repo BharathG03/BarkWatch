@@ -54,11 +54,23 @@ class CaptureConfig:
 
 
 @dataclass
+class NotifyConfig:
+    ntfy_topic: str = ""
+    """Anyone who knows the topic can read it, so make it long and random."""
+    ntfy_server: str = "https://ntfy.sh"
+    app_url: str = ""
+    """Where the phone opens the app; tapping an alert goes to the episode."""
+    cooldown_seconds: float = 300.0
+    """Least time between two "barking started" alerts."""
+
+
+@dataclass
 class Config:
     data_dir: str = "~/BarkWatch"
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     episode: EpisodeConfig = field(default_factory=EpisodeConfig)
     capture: CaptureConfig = field(default_factory=CaptureConfig)
+    notify: NotifyConfig = field(default_factory=NotifyConfig)
 
     @property
     def data_path(self) -> Path:

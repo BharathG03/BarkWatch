@@ -12,6 +12,7 @@ from .audio import HOP_SECONDS, Framer, decode
 from .capture import list_devices
 from .config import ConfigError, load_config
 from .detector import BarkGate, Detector
+from .notify import Alert, Notifier, NtfySender
 from .replay import load_esc50, load_urbansound8k, report, score_clips
 from .runner import Runner
 from .store import Store
@@ -34,15 +35,25 @@ def cmd_devices(args: argparse.Namespace) -> None:
     print(list_devices())
 
 
+def cmd_test_alert(args: argparse.Namespace) -> None:
+    if not args.config.notify.ntfy_topic:
+        raise ConfigError("set notify.ntfy_topic first")
+    NtfySender(args.config.notify)(Alert("BarkWatch test", "Alerts are working."))
+    print("sent")
+
+
 def cmd_run(args: argparse.Namespace) -> None:
     store = Store(args.config.data_path)
-    runner = Runner(args.config, store)
+    notify = args.config.notify
+    notifier = Notifier(notify, [NtfySender(notify)] if notify.ntfy_topic else [])
+    runner = Runner(args.config, store, notifier)
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: runner.stopping.set())
     try:
         runner.run_forever()
     finally:
         runner.close()
+        notifier.close()
         store.close()
 
 
@@ -62,6 +73,9 @@ def main(argv: list[str] | None = None) -> None:
 
     p = commands.add_parser("devices", help="list cameras and microphones")
     p.set_defaults(run=cmd_devices)
+
+    p = commands.add_parser("test-alert", help="send a test notification to the phone")
+    p.set_defaults(run=cmd_test_alert)
 
     p = commands.add_parser("run", help="listen, and record a clip whenever the dog barks")
     p.set_defaults(run=cmd_run)
