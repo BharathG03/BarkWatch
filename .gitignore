@@ -51,3 +51,6 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# The bundled detector model is the one exception
+!src/barkwatch/assets/yamnet.onnx
