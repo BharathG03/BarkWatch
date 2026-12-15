@@ -39,7 +39,25 @@ If you later move to a Pi, memory shortages have pushed prices up through 2026: 
 
 One capture process owns the camera and feeds everything else, so detection, clip recording and live view never fight over the device.
 
-*Diagram: One capture process feeds detection, clips and live view (bark detector pipeline · 12 components)*
+```mermaid
+flowchart TD
+    cam["USB webcam and mic"] --> cap["Capture process (ffmpeg)"]
+    cap -->|"16 kHz mono audio"| det["Detector (YAMNet)"]
+    cap -->|"short video segments"| buf["Segment buffer (10 s pre-roll)"]
+    cap -.->|"phase 5"| live["Live restream"]
+    det -->|"combined dog score"| ep["Episode manager"]
+    ep -->|"open, extend, close"| clip["Clip writer"]
+    buf --> clip
+    clip -->|"MP4 and thumbnail"| s3[("Private S3 bucket, 30 days")]
+    ep -->|"start and end alerts"| push["Notifier (ntfy, later web push)"]
+    ep -->|"episode metadata"| api["App server (FastAPI and SQLite)"]
+    s3 -->|"presigned links"| phone["iPhone web app"]
+    api -->|"over Tailscale"| phone
+    push --> phone
+    live -.-> phone
+```
+
+*One capture process feeds detection, clips and live view. Dotted lines are added in phase 5.*
 
 The detector reads a 16 kHz audio copy. The same capture writes short video segments that become the pre-roll, and the optional live restream taps the same process.
 
@@ -59,6 +77,29 @@ Build an offline replay harness before touching hardware: feed ESC-50 and UrbanS
 ## Edge cases
 
 Treat barking as episodes, not events: an episode opens on the first confirmed bark, stays open while barking continues, and closes after a stretch of quiet. Continuous barking then produces one episode, split into short segments, with a notification at the start and a summary at the end. The numbers below are starting values to tune against your own clips.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Recording: 2 of last 5 frames above threshold
+    Recording --> Closing: 15 s without a bark
+    Recording --> Capped: 15 min recorded
+    Capped --> Closing: barking stops
+    Closing --> Idle: clip joined and uploaded
+    note right of Recording
+        Prepend 10 s pre-roll
+        Each bark restarts the 15 s timer
+        Send start push (5 min cooldown)
+        Upload each 60 s segment
+    end note
+    note right of Capped
+        Stop recording
+        Send one still-barking push
+    end note
+    note right of Closing
+        Send summary push
+    end note
+```
 
 | Situation | Behavior |
 | --- | --- |
