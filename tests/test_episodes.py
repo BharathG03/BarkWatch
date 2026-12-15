@@ -17,8 +17,16 @@ def kinds(events):
     return [type(e) for e in events]
 
 
-def test_one_noisy_frame_is_ignored():
-    assert run(lambda t: 5 <= t < 5.4, 60) == []
+def test_lone_yip_is_ignored():
+    # One yip fills up to three overlapping frames.
+    assert run(lambda t: 5 <= t < 6.4, 60) == []
+
+
+def test_episode_starts_at_the_first_bark():
+    events = run(lambda t: 10 <= t < 11 or 13 <= t < 14, 60)
+    assert kinds(events) == [Opened, Closed]
+    assert 10 <= events[0].start < 10.5
+    assert events[1].barks == 2
 
 
 def test_ten_minutes_nonstop_is_one_episode():
@@ -49,6 +57,6 @@ def test_cap_fires_once_and_recording_resumes_after_quiet():
 def test_finish_closes_an_open_episode():
     manager = EpisodeManager(DetectorConfig(), EpisodeConfig())
     assert manager.finish() == []
-    manager.push(0, 0.9)
-    manager.push(0.48, 0.9)
+    for i in range(4):
+        manager.push(i * HOP_SECONDS, 0.9)
     assert kinds(manager.finish()) == [Closed]

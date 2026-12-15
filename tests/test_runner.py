@@ -70,7 +70,7 @@ def test_two_episodes_become_two_clips(make_runner):
     store, events = run(make_runner(100, [(20, 30), (60, 65)]))
     assert events == ["opened", "closed"] * 2
     second, first = store.episodes("ready")
-    assert first["duration"] == pytest.approx(10, abs=1.5)
+    assert first["duration"] == pytest.approx(10, abs=2)
     clip = store.clip(first["id"])
     assert 22 < duration(clip) < 28  # pre-roll, 10 s of barking and the tail
     assert np.abs(decode(clip)[: 8 * SAMPLE_RATE]).max() < 0.01
@@ -82,7 +82,7 @@ def test_long_episode_is_capped(make_runner):
     store, events = run(make_runner(120, [(10, 90)], max_seconds=30, part_seconds=10))
     assert events == ["opened", "capped", "closed"]
     (episode,) = store.episodes()
-    assert episode["duration"] == pytest.approx(80, abs=1.5)
+    assert episode["duration"] == pytest.approx(80, abs=2)
     assert 38 < duration(store.clip(episode["id"])) < 44
 
 

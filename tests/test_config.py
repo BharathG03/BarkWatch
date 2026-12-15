@@ -23,7 +23,7 @@ def test_override(tmp_path):
         "detector: {treshold: 0.5}",
         "detector: {threshold: high}",
         "detector: {threshold: 2}",
-        "detector: {trigger_frames: 9}",
+        "detector: {trigger_frames: 99}",
         "detector: 5",
     ],
 )

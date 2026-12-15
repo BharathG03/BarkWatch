@@ -5,8 +5,10 @@ Times are seconds since the capture started.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 
+from .audio import HOP_SECONDS
 from .config import DetectorConfig, EpisodeConfig
 from .detector import BarkGate
 
@@ -48,22 +50,32 @@ class EpisodeManager:
         self._last_bark = 0.0
         self._was_barking = False
         self._barks = 0
+        # Bark bursts not yet confirmed, so an episode can start at its first bark.
+        self._bursts: deque[float] = deque()
 
     def push(self, time: float, score: float) -> list[Event]:
         """Feed one scored frame; returns whatever changed."""
         barking = score >= self._detector.threshold
         confirmed = self._gate.push(score)
         events: list[Event] = []
+        new_burst = barking and not self._was_barking
+        self._was_barking = barking
         if not self._open:
+            if new_burst:
+                self._bursts.append(time)
+            window = self._detector.window_frames * HOP_SECONDS
+            while self._bursts and self._bursts[0] <= time - window:
+                self._bursts.popleft()
             if not confirmed:
                 return []
             self._open = True
-            self._start = time
-            events.append(Opened(time))
+            self._start = self._bursts[0] if self._bursts else time
+            self._barks = max(1, len(self._bursts))
+            events.append(Opened(self._start))
+        else:
+            self._barks += new_burst
         if barking:
             self._last_bark = time
-            self._barks += not self._was_barking
-        self._was_barking = barking
         if time - self._last_bark >= self._episode.quiet_seconds:
             return events + self.finish()
         if not self._capped and time - self._start >= self._episode.max_seconds:

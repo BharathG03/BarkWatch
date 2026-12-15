@@ -17,9 +17,10 @@ class ConfigError(ValueError):
 class DetectorConfig:
     threshold: float = 0.5
     """Dog score at or above which a frame counts as barking."""
-    trigger_frames: int = 2
+    trigger_frames: int = 4
     """An episode opens when this many of the last `window_frames` are barking."""
-    window_frames: int = 5
+    window_frames: int = 10
+    """Frames come every 0.48 s and overlap, so one short yip fills two or three."""
 
 
 @dataclass

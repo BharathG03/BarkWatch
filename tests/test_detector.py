@@ -20,8 +20,8 @@ def test_silence_is_not_a_dog():
     assert Detector().score(np.zeros(FRAME_SAMPLES, dtype=np.float32)) < 0.1
 
 
-def test_gate_needs_two_of_five():
-    gate = BarkGate(DetectorConfig(threshold=0.3))
+def test_gate_counts_recent_frames():
+    gate = BarkGate(DetectorConfig(threshold=0.3, trigger_frames=2, window_frames=5))
     assert [gate.push(s) for s in [0.9, 0, 0, 0, 0, 0.9, 0, 0.3]] == [False] * 7 + [True]
 
 
@@ -32,5 +32,5 @@ def test_evaluate_counts(tmp_path):
         (Clip(tmp_path, "cat", False), [0.9, 0.9]),
         (Clip(tmp_path, "rain", False), [0.0, 0.0]),
     ]
-    r = evaluate(scored, DetectorConfig(threshold=0.3))
+    r = evaluate(scored, DetectorConfig(threshold=0.3, trigger_frames=2))
     assert (r.precision, r.recall, r.false_alarms) == (0.5, 0.5, {"cat": 1})
