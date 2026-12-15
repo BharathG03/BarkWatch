@@ -1,6 +1,7 @@
 import json
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import TCPServer  # HTTPServer does a slow hostname lookup
 
 import pytest
 
@@ -49,9 +50,9 @@ def test_ntfy_request():
 
         def log_message(self, *args): ...
 
-    server = HTTPServer(("127.0.0.1", 0), Handler)
+    server = TCPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}"
+    url = f"http://127.0.0.1:{server.server_address[1]}"
     send = NtfySender(NotifyConfig(ntfy_topic="t", ntfy_server=url))
     send(Alert("Title", "Text", "https://dog.example/#abc", urgent=True))
     server.shutdown()

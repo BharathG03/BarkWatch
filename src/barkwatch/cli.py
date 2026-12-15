@@ -10,12 +10,14 @@ from pathlib import Path
 
 from .audio import HOP_SECONDS, Framer, decode
 from .capture import list_devices
+from .cloud import Cloud
 from .config import ConfigError, load_config
 from .detector import BarkGate, Detector
 from .notify import Alert, Notifier, NtfySender
 from .replay import load_esc50, load_urbansound8k, report, score_clips
 from .runner import Runner
 from .store import Store
+from .upkeep import Upkeep
 
 
 def cmd_replay(args: argparse.Namespace) -> None:
@@ -42,18 +44,39 @@ def cmd_test_alert(args: argparse.Namespace) -> None:
     print("sent")
 
 
+def cmd_setup_s3(args: argparse.Namespace) -> None:
+    if not args.config.storage.bucket:
+        raise ConfigError("set storage.bucket first")
+    store = Store(args.config.data_path)
+    cloud = Cloud(args.config.storage, store)
+    cloud.create_bucket()
+    store.close()
+    print("The bucket is ready. Give the detector its own AWS user with only this policy:\n")
+    print(cloud.user_policy())
+
+
 def cmd_run(args: argparse.Namespace) -> None:
     store = Store(args.config.data_path)
     notify = args.config.notify
     notifier = Notifier(notify, [NtfySender(notify)] if notify.ntfy_topic else [])
-    runner = Runner(args.config, store, notifier)
+    cloud = Cloud(args.config.storage, store) if args.config.storage.bucket else None
+    upkeep = Upkeep(args.config, store, cloud)
+    runner = Runner(
+        args.config,
+        store,
+        notifier,
+        on_ready=lambda episode_id: upkeep.nudge(),
+        on_part=cloud.upload_part if cloud else None,
+    )
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda *_: runner.stopping.set())
+    upkeep.start()
     try:
         runner.run_forever()
     finally:
         runner.close()
         notifier.close()
+        upkeep.stop()
         store.close()
 
 
@@ -76,6 +99,9 @@ def main(argv: list[str] | None = None) -> None:
 
     p = commands.add_parser("test-alert", help="send a test notification to the phone")
     p.set_defaults(run=cmd_test_alert)
+
+    p = commands.add_parser("setup-s3", help="create the private bucket for clips")
+    p.set_defaults(run=cmd_setup_s3)
 
     p = commands.add_parser("run", help="listen, and record a clip whenever the dog barks")
     p.set_defaults(run=cmd_run)

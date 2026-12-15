@@ -63,7 +63,7 @@ class Session:
         self._runner = runner
         self._capture = capture
         self._manager = EpisodeManager(runner.config.detector, runner.config.episode)
-        self._writer = ClipWriter(runner.config.episode)
+        self._writer = ClipWriter(runner.config.episode, runner.part_saved)
         self._started_at: datetime | None = None
         self._episode_id = ""
         self._recording: Recording | None = None
@@ -124,6 +124,7 @@ class Runner:
         store: Store,
         listener: Listener | None = None,
         on_ready: Callable[[str], None] = lambda episode_id: None,
+        on_part: Callable[[str, Path], None] | None = None,
         detector: Detector | None = None,
     ) -> None:
         self.config = config
@@ -133,6 +134,7 @@ class Runner:
         self.stopping = threading.Event()
         self.worker = Worker()
         self._on_ready = on_ready
+        self._on_part = on_part
         self._last_beat = float("-inf")
 
     def run_forever(self) -> None:
@@ -163,6 +165,11 @@ class Runner:
         if now - self._last_beat >= 15:
             self._last_beat = now
             self.store.set_state("last_seen", utc_now().isoformat(timespec="seconds"))
+
+    def part_saved(self, recording: Recording, part: Path) -> None:
+        if self._on_part:
+            episode_id = recording.directory.name
+            self.worker.submit(lambda: self._on_part(episode_id, part))
 
     def save_clip(self, episode_id: str, parts: list[Path], seconds: float | None = None) -> None:
         self.store.update(episode_id, status="processing")

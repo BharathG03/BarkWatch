@@ -62,6 +62,22 @@ class NotifyConfig:
     """Where the phone opens the app; tapping an alert goes to the episode."""
     cooldown_seconds: float = 300.0
     """Least time between two "barking started" alerts."""
+    heartbeat_url: str = ""
+    """A dead-man's-switch address, such as a Healthchecks.io ping URL."""
+    heartbeat_seconds: float = 180.0
+
+
+@dataclass
+class StorageConfig:
+    bucket: str = ""
+    """S3 bucket for clips. Leave empty to keep clips on this computer only."""
+    region: str = ""
+    aws_profile: str = ""
+    """Credentials come from the usual AWS files, never from this one."""
+    keep_days: int = 30
+    local_days: int = 3
+    """Days to keep a local copy of clips that are also in S3."""
+    max_local_gb: float = 20.0
 
 
 @dataclass
@@ -71,6 +87,7 @@ class Config:
     episode: EpisodeConfig = field(default_factory=EpisodeConfig)
     capture: CaptureConfig = field(default_factory=CaptureConfig)
     notify: NotifyConfig = field(default_factory=NotifyConfig)
+    storage: StorageConfig = field(default_factory=StorageConfig)
 
     @property
     def data_path(self) -> Path:
@@ -82,6 +99,10 @@ class Config:
             raise ConfigError("detector.threshold must be between 0 and 1")
         if not 1 <= d.trigger_frames <= d.window_frames:
             raise ConfigError("detector.trigger_frames must be from 1 to window_frames")
+        if self.storage.keep_days < 1 or self.storage.local_days < 0:
+            raise ConfigError("storage.keep_days must be at least 1 and local_days at least 0")
+        if self.notify.heartbeat_seconds < 10:
+            raise ConfigError("notify.heartbeat_seconds must be at least 10")
         e = self.episode
         if min(e.quiet_seconds, e.max_seconds, e.part_seconds) <= 0:
             raise ConfigError("episode durations must be above 0")

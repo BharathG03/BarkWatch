@@ -92,5 +92,8 @@ class Store:
         rows = self._run("SELECT value FROM state WHERE key = ?", key)
         return rows[0]["value"] if rows else None
 
+    def clear_state(self, key: str) -> None:
+        self._run("DELETE FROM state WHERE key = ?", key)
+
     def close(self) -> None:
         self._db.close()
