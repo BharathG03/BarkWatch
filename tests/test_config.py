@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from barkwatch.config import Config, ConfigError, load_config
@@ -30,3 +32,10 @@ def test_override(tmp_path):
 def test_mistakes_are_reported(tmp_path, text):
     with pytest.raises(ConfigError, match="detector"):
         load(tmp_path, text)
+
+
+def test_example_file_is_valid():
+    example = Path(__file__).parent.parent / "config.example.yaml"
+    config = load_config(example)
+    assert config.detector == Config().detector
+    assert config.episode == Config().episode

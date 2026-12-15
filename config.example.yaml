@@ -1,0 +1,44 @@
+# Copy to config.yaml and edit. Everything is optional except the two devices.
+# config.yaml is ignored by git, so your settings stay private.
+
+data_dir: ~/BarkWatch # clips, database and push key; avoid iCloud and OneDrive folders
+
+capture:
+  # Names come from `barkwatch devices`.
+  #   Windows: the names in quotes, such as "HD Webcam"
+  #   macOS:   the names or numbers in brackets, such as "0"
+  #   Linux:   "/dev/video0" and "hw:1"
+  video_device: "0"
+  audio_device: "0"
+  input_size: 1280x720 # must be a size and rate the webcam supports
+  input_fps: 30
+  fps: 15
+  quality: 26 # lower looks better and takes more space
+
+detector:
+  threshold: 0.5 # raise if there are false alarms, lower if barks are missed
+  trigger_frames: 4 # this many barking frames...
+  window_frames: 10 # ...out of this many (about 5 s) start an episode
+
+episode:
+  quiet_seconds: 15
+  max_seconds: 900
+  pre_roll_seconds: 10
+  tail_seconds: 3
+
+notify:
+  app_url: "" # such as https://my-pc.my-tailnet.ts.net
+  ntfy_topic: "" # fallback alerts; use a long random name, since anyone who knows it can read it
+  heartbeat_url: "" # a Healthchecks.io ping address
+  cooldown_seconds: 300
+
+storage:
+  bucket: "" # empty keeps clips on this computer only
+  region: us-east-1
+  aws_profile: "" # credentials stay in the AWS files, never here
+  keep_days: 30
+  local_days: 3
+  max_local_gb: 20
+
+server:
+  port: 8321
