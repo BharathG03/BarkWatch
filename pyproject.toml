@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "barkwatch"
+version = "0.1.0"
+description = "Records a clip and sends an alert when the dog barks"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "imageio-ffmpeg>=0.6",
+    "numpy>=2.0",
+    "onnxruntime>=1.20",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+barkwatch = "barkwatch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+barkwatch = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
