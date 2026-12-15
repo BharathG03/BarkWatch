@@ -1,0 +1,53 @@
+# Secrets and local config (commit config.example.yaml instead)
+.env
+.env.*
+!.env.example
+config.yaml
+config.yml
+config.local.*
+*.pem
+*.key
+.aws/
+credentials*.json
+
+# Recordings and runtime data
+/clips/
+/segments/
+/recordings/
+/thumbnails/
+*.mp4
+*.mkv
+*.wav
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+/logs/
+*.log
+
+# Datasets and downloaded models
+/datasets/
+/models/
+*.onnx
+*.tflite
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
