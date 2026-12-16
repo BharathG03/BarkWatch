@@ -81,20 +81,24 @@ class Capture:
         source = input_args(config)
         audio = f"{source.count('-i') - 1}:a:0"  # the last input has the sound
         video = f"scale=-2:{config.height},fps={config.fps},format=yuv420p"
+        # Both outputs must share one audio filter. With a filter each, ffmpeg
+        # deadlocks within seconds on a real camera (seen on macOS, ffmpeg 9.0).
+        # async fills gaps from dropped audio, so sample count stays equal to time.
+        filters = (
+            f"[0:v:0]{video}[video];[{audio}]aresample=async=1:first_pts=0,asplit[clip][detector]"
+        )
         self._process = subprocess.Popen(
             [ffmpeg_path(), "-hide_banner", "-v", "warning", "-nostdin", *source]
-            + ["-map", "0:v:0", "-map", audio, "-vf", video]
+            + ["-filter_complex", filters, "-map", "[video]", "-map", "[clip]"]
             + ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(config.quality)]
             # no B-frames: they shift segment times, and WebRTC cannot play them
             + ["-bf", "0"]
             + ["-force_key_frames", f"expr:gte(t,n_forced*{SEGMENT_SECONDS})"]
             + ["-c:a", "aac", "-b:a", "96k", "-ac", "1", "-ar", "48000"]
-            + ["-af", "aresample=async=1:first_pts=0"]
             + ["-f", "segment", "-segment_time", str(SEGMENT_SECONDS)]
             + ["-segment_format", "mpegts", "-segment_list_type", "csv"]
             + ["-segment_list", str(self._list), str(directory / "%08d.ts")]
-            # async fills gaps from dropped audio, so sample count stays equal to time
-            + ["-map", audio, "-af", "aresample=async=1:first_pts=0"]
+            + ["-map", "[detector]"]
             + ["-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1"],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -121,7 +125,7 @@ class Capture:
         for line in self._process.stderr:
             self._log.append(line.decode("utf-8", errors="replace").rstrip())
 
-    def read(self, timeout: float = 30) -> np.ndarray | None:
+    def read(self, timeout: float = 10) -> np.ndarray | None:
         """The next bit of audio, or None once the input has ended."""
         try:
             data = self._chunks.get(timeout=timeout)

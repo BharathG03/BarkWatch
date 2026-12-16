@@ -15,7 +15,7 @@ from .store import Store, utc_now
 
 log = logging.getLogger(__name__)
 
-STALE_AFTER = timedelta(minutes=2)
+STALE_AFTER = timedelta(seconds=40)
 
 
 def is_listening(store: Store, now: datetime) -> bool:
