@@ -7,10 +7,10 @@ data_dir: ~/BarkWatch # clips, database and push key; avoid iCloud and OneDrive 
 capture:
   # Names come from `barkwatch devices`.
   #   Windows: the names in quotes, such as "HD Webcam"
-  #   macOS:   the names or numbers in brackets, such as "0"
+  #   macOS:   the names, such as "FaceTime HD Camera" (the numbers can change)
   #   Linux:   "/dev/video0" and "hw:1"
-  video_device: "0"
-  audio_device: "0"
+  video_device: "FaceTime HD Camera"
+  audio_device: "MacBook Pro Microphone"
   input_size: 1280x720 # must be a size and rate the webcam supports
   input_fps: 30
   fps: 15
